@@ -12,6 +12,10 @@ local current, failed, pausedByUs, reloads, created, deleted, queueHead
 local lastReport = 0
 local lastX, lastY, rejectedMotionSamples
 local reportFrames, recentFps = 0, 0
+local peakFrameMs, intervalPeakFrameMs, holdEvents = 0, 0, 0
+local holdReason, blockedCell
+local pendingReady, pendingSet
+local nextReloadFrame, peakPostReloadFrameMs = false, 0
 local unloadCell, budgetSerial, budgetDeferred
 
 local function say(level, message) if log then log(level, TAG, message) end end
@@ -48,7 +52,10 @@ local function desiredIds(x, y, vx, vy)
   for _, center in ipairs({{cx,cy},{fx,fy}}) do
     for dx = -1, 1 do for dy = -1, 1 do add(center[1]+dx, center[2]+dy) end end
   end
+  local aheadId = tostring(fx) .. '_' .. tostring(fy)
   table.sort(order, function(a,b)
+    if a == aheadId and b ~= aheadId then return true end
+    if b == aheadId and a ~= aheadId then return false end
     local ax,ay=parseId(a); local bx,by=parseId(b)
     local da=(ax-cx)^2+(ay-cy)^2; local db=(bx-cx)^2+(by-cy)^2
     if da == db then return a < b end
@@ -84,6 +91,19 @@ local function reloadCollision()
   local ok, why = pcall(function() be:reloadCollision() end)
   if not ok then failed = 'reloadCollision: ' .. tostring(why); say('E', failed); setHold(true); return false end
   reloads = reloads + 1
+  nextReloadFrame = true
+  return true
+end
+local function commitCollision()
+  if #pendingReady == 0 then return true end
+  if not reloadCollision() then return false end
+  for _, id in ipairs(pendingReady) do
+    active[id] = 'ready'
+    pendingSet[id] = nil
+    say('I', 'ready cell ' .. id .. ' activeObjects=' .. tostring(created - deleted))
+  end
+  pendingReady = {}
+  budgetSerial = budgetSerial + 1
   return true
 end
 local function requestedCount(rows)
@@ -91,6 +111,12 @@ local function requestedCount(rows)
   for _,count in pairs(refs) do if count > 0 then resident = resident + 1 end end
   for _,spec in ipairs(rows) do if not refs[spec.name] or refs[spec.name] == 0 then additional = additional + 1 end end
   return resident + additional
+end
+local function roadVisual(spec)
+  local name = type(spec.sourceArchetype) == 'string' and spec.sourceArchetype:lower() or ''
+  if name:match('^prop_') or name:find('shadow', 1, true) then return false end
+  return name:match('^sc1_rd_r') or name:match('_rd%d*_r%d')
+      or name:match('_rd_%d+') or name:find('_road', 1, true)
 end
 local function beginCell(id, wanted, cx, cy)
   if active[id] or current then return false end
@@ -118,7 +144,11 @@ local function beginCell(id, wanted, cx, cy)
       if failed then return false end
       needed = requestedCount(rows)
     end
-    if collisionChanged and not reloadCollision() then return false end
+    if collisionChanged then
+      if #pendingReady > 0 then
+        if not commitCollision() then return false end
+      elseif not reloadCollision() then return false end
+    end
   end
   if needed > MAX_REQUESTED_OBJECTS then
     budgetDeferred[id] = {serial=budgetSerial, center=center}
@@ -128,24 +158,32 @@ local function beginCell(id, wanted, cx, cy)
   budgetDeferred[id] = nil
   current = {id=id, count=#rows}
   active[id] = 'loading'
+  local priority = {{}, {}, {}}
   for _, spec in ipairs(rows) do
     if type(spec.name) ~= 'string' or type(spec.shapeName) ~= 'string' then
       failed = 'invalid cell object in ' .. id; say('E',failed);setHold(true);return false
     end
-    local previous = refs[spec.name] or 0
-    refs[spec.name] = previous + 1
-    if previous == 0 then queue[#queue + 1] = spec end
+    local bucket = spec.collisionType == 'Collision Mesh' and 1 or (roadVisual(spec) and 2 or 3)
+    priority[bucket][#priority[bucket] + 1] = spec
   end
-  say('I', 'begin cell ' .. id .. ' objects=' .. #rows .. ' unique queue=' .. tostring(#queue-queueHead+1))
+  for _, bucket in ipairs(priority) do
+    for _, spec in ipairs(bucket) do
+      local previous = refs[spec.name] or 0
+      refs[spec.name] = previous + 1
+      if previous == 0 then queue[#queue + 1] = spec end
+    end
+  end
+  say('I', 'begin cell ' .. id .. ' objects=' .. #rows .. ' collision=' .. #priority[1] .. ' roadVisual=' .. #priority[2] .. ' unique queue=' .. tostring(#queue-queueHead+1))
   return true
 end
 local function finishCell()
   if not current or queueHead <= #queue then return end
-  if not reloadCollision() then return end
-  active[current.id] = 'ready'
-  budgetSerial = budgetSerial + 1
-  say('I', 'ready cell ' .. current.id .. ' activeObjects=' .. tostring(created - deleted))
+  pendingReady[#pendingReady + 1] = current.id
+  pendingSet[current.id] = true
   current = nil
+  -- Two prefetched cells share one physics rebuild. The spawn and any cell
+  -- approached by the vehicle are committed immediately in onUpdate.
+  if #pendingReady >= 2 then commitCollision() end
 end
 local function processQueue()
   local made = 0
@@ -199,10 +237,14 @@ local function begin()
   end
   cells = {}; for _,id in ipairs(index.cells) do cells[id]=true end
   active, refs, objects, queue, queueHead = {}, {}, {}, {}, 1
+  pendingReady, pendingSet = {}, {}
   reloads, created, deleted = 0, 0, 0
   budgetSerial, budgetDeferred = 0, {}
   lastX, lastY, rejectedMotionSamples = nil, nil, 0
   reportFrames, recentFps = 0, 0
+  peakFrameMs, intervalPeakFrameMs, holdEvents = 0, 0, 0
+  holdReason, blockedCell = nil, nil
+  nextReloadFrame, peakPostReloadFrameMs = false, 0
   setHold(true)
   beginCell(index.spawn_cell)
   say('I', 'started GTA stream; cell count='..#index.cells..' spawn='..index.spawn_cell)
@@ -211,7 +253,16 @@ function M.onClientStartMission() begin() end
 function M.onExtensionLoaded() begin() end
 function M.onUpdate(dtReal)
   if not index or failed then return end
+  if dtReal and dtReal > 0 then
+    peakFrameMs = math.max(peakFrameMs, dtReal * 1000)
+    intervalPeakFrameMs = math.max(intervalPeakFrameMs, dtReal * 1000)
+    if nextReloadFrame then
+      peakPostReloadFrameMs = math.max(peakPostReloadFrameMs, dtReal * 1000)
+      nextReloadFrame = false
+    end
+  end
   processQueue()
+  if failed then return end
   local veh = be and be:getPlayerVehicle(0)
   if not veh then return end
   local pos, vel = veh:getPosition(), veh:getVelocity()
@@ -229,10 +280,23 @@ function M.onUpdate(dtReal)
   lastX, lastY = x, y
   local wanted, order, cx, cy = desiredIds(x,y,vx,vy)
   local here = cellId(x,y)
-  local readyHere = active[here] == 'ready'
   local ahead = cellId(x + vx, y + vy)
+  if pendingSet[here] or pendingSet[ahead] then
+    if not commitCollision() then return end
+  end
+  local readyHere = active[here] == 'ready'
   local readyAhead = active[ahead] == 'ready'
-  setHold(not readyHere or (ahead ~= here and not readyAhead))
+  local holdForCell = not readyHere or (ahead ~= here and not readyAhead)
+  holdReason, blockedCell = nil, nil
+  if holdForCell then
+    blockedCell = not readyHere and here or ahead
+    holdReason = not cells[blockedCell] and 'unconverted_cell' or 'cell_loading'
+  end
+  if holdForCell and not pausedByUs then
+    holdEvents = holdEvents + 1
+    say('W', 'stream hold reason='..holdReason..' blocked='..blockedCell..' GTA=('..string.format('%.2f',x)..','..string.format('%.2f',y)..') speed='..string.format('%.2f',math.sqrt(vx*vx+vy*vy))..' here='..here..' ahead='..ahead..' readyHere='..tostring(readyHere)..' readyAhead='..tostring(readyAhead))
+  end
+  setHold(holdForCell)
   local count = 0; for _ in pairs(active) do count=count+1 end
   if count > MAX_ACTIVE_CELLS or not current then
     local candidates = {}
@@ -254,11 +318,21 @@ function M.onUpdate(dtReal)
         count = count - 1
       end
     end
-    if collisionChanged and not reloadCollision() then return end
+    if collisionChanged then
+      if #pendingReady > 0 then
+        if not commitCollision() then return end
+      elseif not reloadCollision() then return end
+    end
   end
   count = 0; for _ in pairs(active) do count=count+1 end
   if not current and count < MAX_ACTIVE_CELLS then
-    for _,id in ipairs(order) do if not active[id] then beginCell(id,wanted,cx,cy);break end end
+    local started = false
+    for _,id in ipairs(order) do
+      if not active[id] then started = beginCell(id,wanted,cx,cy); break end
+    end
+    if not started and #pendingReady > 0 then commitCollision() end
+  elseif not current and #pendingReady > 0 then
+    commitCollision()
   end
   lastReport = lastReport + (dtReal or 0)
   reportFrames = reportFrames + 1
@@ -267,9 +341,11 @@ function M.onUpdate(dtReal)
     reportFrames = 0
     lastReport = 0
     local status = M.status()
+    status.interval_peak_frame_ms = intervalPeakFrameMs
+    intervalPeakFrameMs = 0
     status.player = {beamng={pos.x,pos.y,pos.z},gta={x,y,pos.z},raw_velocity={vel.x,vel.y,vel.z},observed_velocity={vx,vy},cell=here}
     if jsonWriteFile then jsonWriteFile('lsf_stream_status.json',status,true) end
-    say('I','position GTA=('..math.floor(x)..','..math.floor(y)..') cell='..here..' ready='..tostring(readyHere)..' objects='..tostring(created-deleted))
+    say('I','position GTA=('..math.floor(x)..','..math.floor(y)..') cell='..here..' ready='..tostring(readyHere)..' objects='..tostring(created-deleted)..' peakFrameMs='..string.format('%.1f', status.interval_peak_frame_ms))
   end
 end
 function M.status()
@@ -283,6 +359,10 @@ function M.status()
           max_active_cells=MAX_ACTIVE_CELLS,max_requested_objects=MAX_REQUESTED_OBJECTS,
           rejected_motion_samples=rejectedMotionSamples or 0,
           recent_fps=recentFps,paused_by_stream=pausedByUs or false,
+          peak_frame_ms=peakFrameMs or 0,hold_events=holdEvents or 0,
+          peak_post_collision_reload_frame_ms=peakPostReloadFrameMs or 0,
+          pending_collision_cells=#(pendingReady or {}),
+          hold_reason=holdReason,blocked_cell=blockedCell,
           lua_heap_kib=collectgarbage('count'),engine_memory_verified=false}
 end
 function M.onClientEndMission()
