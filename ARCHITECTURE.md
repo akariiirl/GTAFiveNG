@@ -106,6 +106,14 @@ world map imagery, distant LOD, long/high-speed drives, and VRAM recovery remain
 unverified; the preserved static package is the rollback. See the dated status
 and `docs/BEAMNG_EARTH_AUDIT.md`.
 
+An unverified 2026-12-10 controller candidate queues source road visuals before
+other scenery, retains collision-first ordering, and commits collision for two
+prefetched cells with one reload. The spawn and any approached cell are committed
+immediately so their physics remains gated before vehicle entry. A missing grid
+cell remains a deliberate safety stop. The controller logs hold reason and
+post-reload frame time; neither a wall fix nor smoother driving is established
+until an actual BeamNG crossing test.
+
 Collision composition (2026-11-17): `compose.py` groups a hidden collision object
 by its original exported source identifier and non-positional object properties.
 It reuses a canonical shape only when the remaining Collada XML, including

@@ -291,3 +291,8 @@ Those machine-specific scripts and proprietary ZIPs are not part of this source
 repository. The validated probe, CRC receipt, game logs, and limitations are
 identified in `PROJECT_STATUS.md`; do not infer streaming success from ZIP CRC
 or the older prefab mock tests alone.
+
+The separate 2026-12-10 road-priority/collision-batch ZIP named in
+`PROJECT_STATUS.md` is an experimental, locally generated package. Its full ZIP
+CRC passed, but its controller has not been exercised in BeamNG. Keep the
+preserved beta installed until a focused in-game crossing verifies it.

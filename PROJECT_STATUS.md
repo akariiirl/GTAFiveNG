@@ -1,5 +1,21 @@
 # Project status — 2026-11-16
 
+## Compact 47-cell boundary probe — 2026-12-10
+
+- Preserved the normal-profile `los-santos-beta.zip` and all prior packages. A separate diagnostic probe loaded in normal BeamNG Freeroam and rendered the spawn road at GTA (-407.97, -1537.81). Its controller reported five collision reloads, 6,343 active objects, zero stream holds, and a 286.8 ms peak frame during initial loading. The vehicle remained stationary; no boundary crossing, wall attribution, or driving improvement was verified.
+- The local candidate controller prioritizes the predicted ahead cell and records peak frame time and stream holds. This change is not yet validated during driving and remains local to the source-streaming-probe checkout.
+- The compact probe package is `D:\GTAFiveNG-local\master-integration-20261116\generated\real-integration-01\stream-boundary-probe-01\los-santos-stream-boundary-probe-compact.zip` (2,508,345,026 bytes, SHA-256 `14B6E4351C356E2FAA603F099441EB5ECE513B4950E5A61C59855BB340CA8840`). All 23,402 files passed a full ZIP CRC check; the level metadata and diagnostic Lua controller are present. It is an experimental package, not a confirmed wall fix. The original beta was restored as the active normal-profile mod after BeamNG exited.
+- Next: obtain an actual vehicle crossing trace with position, speed, loading cells, and collision readiness, then attribute the obstruction to a source mesh or streaming state before changing collision.
+
+## Offline stream repair candidate — 2026-12-10
+
+- The saved 2,196.07 m route uses 11 existing cells. All 425 waypoints have a converted current cell; the maximum unique objects in a current-cell 3×3 neighborhood is 12,550, below the controller's 20,000-object cap. This excludes a general object-budget failure on that candidate route, not an isolated collision or late load.
+- The 47-cell index omits `-3_-7`, immediately west of the spawn cell `-2_-7`. The controller deliberately pauses before entering an absent cell, which can feel like an invisible wall. This establishes one structural west-side boundary, but does not locate or explain the user's reported north obstruction or prove that every west obstruction is the same boundary.
+- Original manifests queued road visuals late. In cells `-2_-6`, `0_-1`, and `0_0`, the final road-related visual was at row 679/808, 2300/2339, and 1972/2014. Stable collision-first, road-second ordering would put the final such visual at row 51, 624, and 621 respectively. These are offline ordering positions, not measured render times.
+- Cell `0_-1` references 593 collision shapes (about 435 MB of DAE text); `0_0` references 595 (about 423 MB), with 568 shared shape identifiers. The experimental controller now batches two prefetched cells into one collision reload while immediately committing the spawn or an approached cell. It also records the reason and coordinates of a hold and the frame time following a reload. Reduced reload count and frame-time improvement remain unverified in BeamNG.
+- Candidate ZIP: `D:\GTAFiveNG-local\master-integration-20261116\generated\real-integration-01\stream-boundary-probe-01\los-santos-stream-road-priority-batch-01.zip` (2,508,345,668 bytes; SHA-256 `1564E46D41F8335DB9A38988356CA2C7EE9CFF75C36CF7384A419874C5F1E307`). All 23,402 files passed ZIP CRC; controller bytes match source. This is offline integrity only. No game launch or driving test of this candidate was performed. The playable beta remains the active normal-profile mod.
+- Next: use one targeted crossing trace at a specific wall coordinate and compare the blocked cell with nearby source collision triangles. Do not remove source collision or relax the absent-cell safety pause without that evidence.
+
 ## Terrain texture recovery and native 3D map inspection — 2026-11-17
 
 - Preserved Probe 09 and terrain-sprint-03. The separate terrain-sprint-04 ZIP is `D:\GTAFiveNG-local\master-integration-20261116\generated\real-integration-01\terrain-sprint-04\los-santos-terrain-stream.zip` (2,809,844,777 bytes; SHA-256 `074c1326d7a6843a5e9b6921bf7d91d523bd109d21817cabb8967a8b3c6dc234`). The local `terrain-report.json` and `integrity.json` contain the full diagnostics.
