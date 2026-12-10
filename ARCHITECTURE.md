@@ -1,5 +1,13 @@
 # Architecture
 
+Exterior YBN scope (2026-12-10): `selected_region.py` selects active collision
+resources by actual world bounds, while excluding archives with an `interiors`
+path segment and `ma@` collision basenames. The current converter transforms
+internal YBN composites but has no verified exterior placement transform for
+interior archive collision. Unmapped source objects remain diagnostic and are
+not removed. This policy has not yet been validated against the user's reported
+in-game wall.
+
 The pipeline is a local, read-only prototype for a subset of GTA V Legacy, not a complete island converter. Source and output are separate from installed games.
 
 1. `src/AssetReader` uses the pinned external CodeWalker.Core checkout to read GTA archives and keys from a user's local installation. It inventories resources and exports selected YMAP/YTYP/YDR/YDD/YFT/YBN/YTD data as XML and DDS into `generated/source`. Filters match resource names; `@report.json` uses missing names. A file fingerprint cache and temporary-file replacement are implemented, but cache completeness still needs validation. Errors are logged locally.

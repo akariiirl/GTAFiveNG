@@ -5,11 +5,17 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from selected_region import active_ymap_paths, hd_placements, map_may_overlap, overlaps_placement
+from selected_region import active_ymap_paths, exterior_collision_path, hd_placements, map_may_overlap, overlaps_placement
 from validate_surfaces import is_drivable_road,is_road_asset
 
 
 class ActiveGeographyTests(unittest.TestCase):
+    def test_unplaced_interior_collision_is_not_exterior_road_physics(self):
+        self.assertFalse(exterior_collision_path('update/x64/dlcpacks/mpchristmas2018/dlc.rpf/x64/levels/gta5/interiors/x18dlc_int_01.rpf/xs_x18_int_01.ybn'))
+        self.assertFalse(exterior_collision_path('x64h.rpf/levels/gta5/interiors/v_int_44.rpf/hi@v_michael.ybn'))
+        self.assertFalse(exterior_collision_path('x64i.rpf/levels/gta5/_citye/ma@foo.ybn'))
+        self.assertTrue(exterior_collision_path('update/x64/levels/gta5/_citye/downtown_01/fwy_01.rpf/fwy_01_4.ybn'))
+
     def test_all_active_names_including_other_districts(self):
         evidence={'ymap': {'1':'x64/scentral_01/a.ymap',
                            '2':'update/cityw/vinewood/b.ymap',
