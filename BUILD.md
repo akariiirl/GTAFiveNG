@@ -1,5 +1,16 @@
 # Setup, build and test
 
+## Local westward beta checkpoint (2026-12-10)
+
+The experimental 71-cell normal Freeroam ZIP is at
+`D:\GTAFiveNG-local\master-integration-20261116\generated\real-integration-01\michael-westward-02\los-santos-michael-westward-71-beta.zip`
+on the development PC. It includes automatic Lua cell streaming and a
+Michael-house road spawn. It passed offline ZIP CRC and reference checks but
+has **not** been loaded or driven in BeamNG. Keep the preserved 47-cell beta
+as the playable rollback. Because both packages declare the same level ID,
+install only one at a time in a BeamNG profile's `mods` folder. No GTA assets,
+ZIP, screenshots, or generated reports belong in Git.
+
 Commands below use PowerShell from the repository root. The tested environment was Windows, GTA V Legacy, BeamNG via Steam, .NET SDK 8.0.428, Python 3.12.14 and NumPy 2.3.5. Cloud/Linux execution of the reader and game integration has not been validated. A fresh checkout has neither game assets nor the ignored dependency checkout, SDK, caches, or builds. Network access is required to restore dependencies.
 
 ## Dependencies
