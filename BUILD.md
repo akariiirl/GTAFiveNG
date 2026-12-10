@@ -296,3 +296,8 @@ The separate 2026-12-10 road-priority/collision-batch ZIP named in
 `PROJECT_STATUS.md` is an experimental, locally generated package. Its full ZIP
 CRC passed, but its controller has not been exercised in BeamNG. Keep the
 preserved beta installed until a focused in-game crossing verifies it.
+
+The local Rockford Hills planner now recognizes original `rdsect` and `rd2sect`
+road-section archetype names. Their presence makes the Michael-house cell
+eligible for exact extraction planning; it does not by itself verify a drivable
+street or permit dropping other unresolved dependencies.

@@ -52,5 +52,12 @@ class ActiveGeographyTests(unittest.TestCase):
         self.assertFalse(is_drivable_road('dt1_rd1_r1_ovly_07'))
         self.assertFalse(is_road_asset('prop_sign_road_01a'))
 
+    def test_rockford_hills_road_sections_near_michael_house(self):
+        self.assertTrue(is_road_asset('bh1_rd2sect_02_r7_05'))
+        self.assertTrue(is_drivable_road('bh1_rd2sect_02_r7_05'))
+        self.assertTrue(is_drivable_road('bh1_rdsect_04_r1_02'))
+        self.assertFalse(is_drivable_road('bh1_rd2sect_03_r7_05_ovly'))
+        self.assertFalse(is_road_asset('bh1_rd2_fur10'))
+
 
 if __name__=='__main__': unittest.main()
