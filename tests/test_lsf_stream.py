@@ -19,7 +19,7 @@ class LosSantosStreamTests(unittest.TestCase):
         end
         local manifests = {
           ['0_0'] = {spec('bush','prop_bush_01','None'),
-                     spec('road','sc1_rd_r3_12','None'),
+                     spec('road','bh1_rd2sect_02_r7_05','None'),
                      spec('physics','collision_source','Collision Mesh')},
           ['0_1'] = {spec('northroad','fwy_01_rd_14','None'),
                      spec('northphysics','collision_source','Collision Mesh')},

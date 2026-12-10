@@ -116,7 +116,8 @@ local function roadVisual(spec)
   local name = type(spec.sourceArchetype) == 'string' and spec.sourceArchetype:lower() or ''
   if name:match('^prop_') or name:find('shadow', 1, true) then return false end
   return name:match('^sc1_rd_r') or name:match('_rd%d*_r%d')
-      or name:match('_rd_%d+') or name:find('_road', 1, true)
+      or name:match('_rd_%d+') or name:match('_rd%d*sect_%d+_r%d+')
+      or name:find('_road', 1, true)
 end
 local function beginCell(id, wanted, cx, cy)
   if active[id] or current then return false end

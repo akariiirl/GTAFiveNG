@@ -1,5 +1,11 @@
 # Project status — 2026-11-16
 
+## North/west collision audit and Michael route planning — 2026-12-10
+
+- A bounded offline scan of seven central/northwestern cells covered 111 distinct collision shapes and 3,004,450 triangles. None formed a long vertical face on the spawn's west `x=-512` or north `y=-1536` technical-grid line. A second scan of 581 collision shapes added outside the 23-cell center covered 12,797,564 triangles; its only two long grid-aligned vertical triangles are at GTA `x=-768`, `y≈-795..-743`, `z≈27..31`, from original `x64l.rpf/.../kt1_06_0.ybn`. These scans do not exclude a non-grid-aligned GTA barrier or a streaming hold at the user's unrecorded obstruction point. No collision was removed. Local evidence is in ignored `generated/outer-collision-*.json`.
+- The cached active CodeWalker selection has 5,425 YMAPs. Scoped metadata around the De Santa residence at approximately GTA `(-841,158)` contains `bh1_48_michaels`, `v_michael`, house scenery, and `bh1_rd2sect_*`/`bh1_rdsect_*` road placements. The previous road-name classifier missed this `sect` naming family and rejected house cell `-4_0` as roadless. After adding that family, exact planning for `-4_0` found 1,786 HD placements, 19 road placements, 111 collision resources, 868 exact resource tasks, and zero missing resources. This is source inventory, not converted or driven coverage.
+- A new D: workspace `michael-westward-01` is planning 24 new connected 256 m cells extending the existing 47-cell map toward the house. The 47-cell beta and prior packages remain untouched. Extraction, conversion, composition, spawn validation, and in-game driving have not yet occurred. The next step is to review completed cell plans, repair any exact dependency failures, then reuse extraction receipts for a bounded build.
+
 ## Compact 47-cell boundary probe — 2026-12-10
 
 - Preserved the normal-profile `los-santos-beta.zip` and all prior packages. A separate diagnostic probe loaded in normal BeamNG Freeroam and rendered the spawn road at GTA (-407.97, -1537.81). Its controller reported five collision reloads, 6,343 active objects, zero stream holds, and a 286.8 ms peak frame during initial loading. The vehicle remained stationary; no boundary crossing, wall attribution, or driving improvement was verified.
