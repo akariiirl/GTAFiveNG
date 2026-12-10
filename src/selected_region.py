@@ -16,6 +16,10 @@ from validate_surfaces import is_road_asset
 
 
 def norm(path): return path.lower().replace('\\','/')
+def exterior_collision_path(path):
+    """Only world-space YBNs belong in an exterior level without interior placement."""
+    parts=norm(path).split('/')
+    return 'interiors' not in parts and not parts[-1].startswith('ma@')
 def name_hash(name):
     match=re.fullmatch(r'hash_([0-9a-fA-F]{8})',name)
     return int(match[1],16) if match else joaat(name)
@@ -132,7 +136,7 @@ def plan(root, output, evidence_file='codewalker-selection-01.json', bbox=None):
         collision=[]
         for path in evidence['ybn'].values():
             path=norm(path); r=records.get(path); b=r.get('bounds_xy') if r else None
-            if b and b[0]<=collision_box[2] and b[2]>=collision_box[0] and b[1]<=collision_box[3] and b[3]>=collision_box[1] and not r['name'].startswith('ma@'):
+            if b and exterior_collision_path(path) and b[0]<=collision_box[2] and b[2]>=collision_box[0] and b[1]<=collision_box[3] and b[3]>=collision_box[1]:
                 collision.append(path)
         paths.update(collision)
         summary={'cell':list(cell),'bbox':box,'collision_bbox':collision_box.tolist(),'nonvisual_assetless':nonvisual,'hd_placements':len(items),'road_placements':road,'resource_tasks':len(paths),'collision_resources':len(collision),'missing':sorted(set(missing)),'embedded_txd_verification_pending':sorted(set(embedded))}
